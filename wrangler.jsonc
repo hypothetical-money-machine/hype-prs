@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hype-prs",
-  "workers_dev": true,
+  "workers_dev": false,
   "compatibility_date": "2026-08-14",
   "compatibility_flags": [
     "nodejs_compat"
@@ -10,11 +10,11 @@
   "observability": {
     "enabled": true,
     "logs": {
+      "invocation_logs": false,
       "head_sampling_rate": 1
     },
     "traces": {
-      "enabled": true,
-      "head_sampling_rate": 0.01
+      "enabled": false
     }
   },
   "assets": {
@@ -25,6 +25,32 @@
   "images": {
     "binding": "IMAGES"
   },
+  "ratelimits": [
+    {
+      "name": "GITHUB_INBOX_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "GITHUB_DIFF_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    },
+    {
+      "name": "GITHUB_REVIEW_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ],
   "routes": [
     {
       "pattern": "hype-prs.com",

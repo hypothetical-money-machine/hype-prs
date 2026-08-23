@@ -1,27 +1,33 @@
 import { loadPullDiffWithToken } from "@/shared/github-api.mjs";
-import { readGitHubSession } from "@/lib/server/github-session";
-import { jsonError, notConnected } from "@/lib/server/responses";
+import {
+  assertSameOrigin,
+  readGitHubSession,
+} from "@/lib/server/github-session";
+import {
+  invalidOrigin,
+  invalidRequest,
+  jsonError,
+  notConnected,
+  parseJsonBody,
+} from "@/lib/server/responses";
 
 export const dynamic = "force-dynamic";
+const MAX_DIFF_REQUEST_BYTES = 4 * 1024;
 
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const owner = url.searchParams.get("owner") ?? "";
-  const repository = url.searchParams.get("repository") ?? "";
-  const number = Number(url.searchParams.get("number"));
+export async function POST(request: Request) {
+  if (!assertSameOrigin(request)) return invalidOrigin();
 
   try {
     const session = await readGitHubSession();
     if (!session) return notConnected();
 
+    const parsed = await parseJsonBody(request, MAX_DIFF_REQUEST_BYTES);
+    if (!parsed.ok) return invalidRequest();
+
     return Response.json(
       await loadPullDiffWithToken(
         session.tokenSet.accessToken,
-        {
-          number,
-          owner,
-          repository,
-        },
+        parsed.value,
         request.signal,
       ),
     );

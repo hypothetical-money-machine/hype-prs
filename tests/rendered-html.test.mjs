@@ -1,19 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-async function render(path = "/", accept = "text/html") {
+async function render(
+  path = "/",
+  accept = "text/html",
+  origin = "http://localhost",
+  bindings = {},
+  requestHeaders = {},
+) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request(`http://localhost${path}`, {
-      headers: { accept },
+    new Request(`${origin}${path}`, {
+      headers: { accept, ...requestHeaders },
     }),
     {
       ASSETS: {
         fetch: async () => new Response("Not found", { status: 404 }),
       },
+      ...bindings,
     },
     {
       passThroughOnException() {},
@@ -63,7 +70,7 @@ test("web distribution exposes Pierre's full license and notices", async () => {
 });
 
 test("production responses carry the web security baseline", async () => {
-  const response = await render();
+  const response = await render("/", "text/html", "https://hype-prs.com");
   assert.match(
     response.headers.get("content-security-policy") ?? "",
     /frame-ancestors 'none'/,
@@ -71,8 +78,69 @@ test("production responses carry the web security baseline", async () => {
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(
+    response.headers.get("strict-transport-security"),
+    "max-age=31536000",
+  );
+  assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
+  assert.equal(
+    response.headers.get("cross-origin-resource-policy"),
+    "same-origin",
+  );
   assert.match(
     response.headers.get("permissions-policy") ?? "",
     /camera=\(\)/,
   );
+});
+
+test("production HTTP requests redirect to HTTPS", async () => {
+  const response = await render(
+    "/api/github/status?source=audit",
+    "application/json",
+    "http://hype-prs.com",
+  );
+
+  assert.equal(response.status, 308);
+  assert.equal(
+    response.headers.get("location"),
+    "https://hype-prs.com/api/github/status?source=audit",
+  );
+});
+
+test("expensive GitHub routes enforce the configured rate limit", async () => {
+  const response = await render(
+    "/api/github/inbox",
+    "application/json",
+    "https://hype-prs.com",
+    {
+      GITHUB_INBOX_RATE_LIMITER: {
+        limit: async () => ({ success: false }),
+      },
+    },
+    { cookie: "hype_github_session=sealed" },
+  );
+
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "60");
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+});
+
+test("unauthenticated requests do not consume a connected user's quota", async () => {
+  let calls = 0;
+  const response = await render(
+    "/api/github/inbox",
+    "application/json",
+    "https://hype-prs.com",
+    {
+      GITHUB_INBOX_RATE_LIMITER: {
+        limit: async () => {
+          calls += 1;
+          return { success: false };
+        },
+      },
+    },
+  );
+
+  assert.equal(response.status, 401);
+  assert.equal(calls, 0);
 });

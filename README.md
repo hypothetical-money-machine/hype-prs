@@ -132,9 +132,10 @@ viewer-relative searches: authored, assigned, review requested, and reviewed.
 Each search runs in two pages of 25 results. The first page lands first so the
 inbox renders quickly; the second page fills in the rest in the background.
 Results are deduplicated by GitHub node ID. The most recent merged payload is
-persisted to local storage so a returning session shows a usable queue while
-the live refresh runs. The cache is cleared on disconnect or preview entry so
-no other viewer's data ever appears. It is a personal PR inbox, not an
+kept in tab-scoped session storage so navigation and reloads show a usable queue
+while the live refresh runs without retaining private metadata after the tab
+closes. The cache is cleared on session loss, disconnect, or preview entry. It
+is a personal PR inbox, not an
 organization-wide inventory.
 
 ### Auto-refresh
@@ -173,13 +174,18 @@ permissions.
   GitHub App client secret.
 - The token set is AES-GCM encrypted in an `HttpOnly`, `SameSite=Lax` cookie.
   Production cookies are `Secure`.
-- Disconnect and review mutations require same-origin requests.
+- Production HTTP requests redirect to HTTPS, and HTTPS responses set HSTS.
+- Diff loads, disconnect, and review submissions require same-origin requests.
+- Cloudflare rate limits inbox, diff, and review requests by client address.
 - External links are limited to HTTPS `github.com` URLs.
 - Public API errors are sanitized.
 
 Disconnect removes the local session and returns to the unauthenticated landing
 page. Preview mode starts only through the explicit preview action. Do not add
 tokens, secrets, private diffs, or repository data to logs or committed fixtures.
+Automatic invocation logs and traces are disabled because request URLs can
+contain OAuth callback parameters. Application logs use fixed route names and
+sanitized GitHub request metadata.
 
 ## Current MVP limits
 

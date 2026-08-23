@@ -11,7 +11,6 @@ import type {
   InboxPayload,
   PullRequestActor,
   PullRequestDiff,
-  ReviewEvent,
 } from "../lib/types";
 import type { InboxPage } from "../lib/inbox-page-types";
 import type { InboxPageBucketPageInfoMap } from "../lib/inbox-page-types";
@@ -67,21 +66,13 @@ export function loadInboxPageWithToken(
 
 export function loadPullDiffWithToken(
   token: string,
-  input: { number: number; owner: string; repository: string },
+  input: unknown,
   signal?: AbortSignal,
 ): Promise<PullRequestDiff>;
 
 export function submitReviewWithToken(
   token: string,
-  input: {
-    baseCommitId: string;
-    body: string;
-    commitId: string;
-    event: ReviewEvent;
-    number: number;
-    owner: string;
-    repository: string;
-  },
+  input: unknown,
   signal?: AbortSignal,
   viewerLogin?: string | null,
 ): Promise<{ submittedAt: string }>;

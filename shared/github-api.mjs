@@ -455,10 +455,10 @@ function combineRateLimits(results) {
 
 export async function loadPullDiffWithToken(
   token,
-  { owner, repository, number },
+  input,
   signal,
 ) {
-  validateRepositoryCoordinates({ owner, repository, number });
+  const { owner, repository, number } = validateRepositoryCoordinates(input);
   const basePath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(
     repository,
   )}/pulls/${number}`;
@@ -940,7 +940,14 @@ async function throwGitHubResponseError(response, context) {
 }
 
 function githubEndpoint(url) {
-  return new URL(url).pathname;
+  const pathname = new URL(url).pathname;
+  const pullRequestPath = pathname.match(
+    /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+(\/.*)?$/,
+  );
+  if (pullRequestPath) {
+    return `/repos/:owner/:repository/pulls/:number${pullRequestPath[1] ?? ""}`;
+  }
+  return pathname;
 }
 
 function isAbortError(error, signal) {
@@ -1021,7 +1028,9 @@ function normalizeTokenSet(payload) {
   };
 }
 
-function validateRepositoryCoordinates({ owner, repository, number }) {
+function validateRepositoryCoordinates(input) {
+  const { owner, repository, number } =
+    input && typeof input === "object" ? input : {};
   // Reject "." and ".." explicitly: they pass encodeURIComponent unchanged
   // and URL-normalize into a different, unintended API endpoint.
   const validSegment = /^(?!\.{1,2}$)[A-Za-z0-9_.-]+$/;
@@ -1038,4 +1047,5 @@ function validateRepositoryCoordinates({ owner, repository, number }) {
       status: 400,
     });
   }
+  return { number, owner, repository };
 }

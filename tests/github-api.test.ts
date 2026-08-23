@@ -176,6 +176,33 @@ test("logs safe diagnostics when a GitHub request finally fails", async () => {
   }
 });
 
+test("GitHub failure logs redact private repository coordinates", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConsoleError = console.error;
+  const messages: unknown[] = [];
+  console.error = (...args) => messages.push(args[0]);
+  globalThis.fetch = async () => new Response("Nope", { status: 501 });
+
+  try {
+    await assert.rejects(
+      loadPullDiffWithToken("secret-token", {
+        number: 42,
+        owner: "private-owner",
+        repository: "private-repository",
+      }),
+    );
+    const diagnostic = JSON.parse(String(messages[0]));
+    assert.equal(
+      diagnostic.endpoint,
+      "/repos/:owner/:repository/pulls/:number",
+    );
+    assert.doesNotMatch(String(messages[0]), /private-owner|private-repository/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalConsoleError;
+  }
+});
+
 test("live inbox cards map every displayed PR field from GitHub", async () => {
   const originalFetch = globalThis.fetch;
   const graphqlBodies: Array<{ query?: string }> = [];
@@ -562,6 +589,28 @@ test("rejects unsafe repository coordinates before making a request", async () =
       error.code === "invalid_pull_request" &&
       error.status === 400,
   );
+});
+
+test("rejects a non-object diff request before making a request", async () => {
+  const originalFetch = globalThis.fetch;
+  let requested = false;
+  globalThis.fetch = async () => {
+    requested = true;
+    return Response.json({});
+  };
+
+  try {
+    await assert.rejects(
+      loadPullDiffWithToken("token", null),
+      (error: unknown) =>
+        error instanceof GitHubApiError &&
+        error.code === "invalid_pull_request" &&
+        error.status === 400,
+    );
+    assert.equal(requested, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("rejects a missing repository segment instead of requesting /undefined", async () => {

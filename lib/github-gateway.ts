@@ -33,12 +33,10 @@ const webGateway: GitHubBridge = {
   },
 
   async getPullDiff(input, signal): Promise<PullRequestDiff> {
-    const search = new URLSearchParams({
-      number: String(input.number),
-      owner: input.owner,
-      repository: input.repository,
-    });
-    return requestJson<PullRequestDiff>(`/api/github/diff?${search}`, {
+    return requestJson<PullRequestDiff>("/api/github/diff", {
+      body: JSON.stringify(input),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
       signal,
     });
   },

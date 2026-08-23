@@ -436,7 +436,7 @@ test("a lost session routes back to the login screen instead of an error banner"
 
   try {
     writeInboxCache(
-      dom.window.localStorage,
+      dom.window.sessionStorage,
       cachedInboxFor("morgan", "PR_cached", "Cached pull request"),
     );
 
@@ -472,6 +472,11 @@ test("a lost session routes back to the login screen instead of an error banner"
       document.querySelector(".pr-list"),
       null,
       "the stale workspace must not stay on screen",
+    );
+    assert.equal(
+      dom.window.sessionStorage.getItem("hype-prs-inbox-cache-v1"),
+      null,
+      "session loss must clear private pull request metadata",
     );
   } finally {
     try {
@@ -533,7 +538,7 @@ test("a page-2 selection keeps rendering while the second page loads", async () 
     // The user was reading the page-2 PR before this refresh started; the
     // cache restores it as the selection on launch.
     writeInboxCache(
-      dom.window.localStorage,
+      dom.window.sessionStorage,
       cachedInboxFor("morgan", "PR_2", "Page 2 PR"),
     );
 
@@ -713,6 +718,7 @@ function installDom(): JSDOM {
   dom.window.cancelAnimationFrame = (handle) =>
     dom.window.clearTimeout(handle);
   dom.window.localStorage.clear();
+  dom.window.sessionStorage.clear();
   originalGlobals = new Map();
 
   const globals = {

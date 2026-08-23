@@ -265,9 +265,7 @@ export function PrWorkspace({
   // A live call answered with `not_connected` means the GitHub session is
   // gone (expired, revoked, or disconnected in another tab). An error banner
   // over the stale workspace would imply the data is still live, so drop the
-  // workspace and return to the login screen instead. The cached inbox stays
-  // in localStorage: hydration is keyed by viewer login, so the same viewer
-  // gets an instant queue after signing back in.
+  // workspace, clear its tab-scoped cache, and return to the login screen.
   const handleSessionLoss = useCallback((nextError: unknown): boolean => {
     if (
       !(nextError instanceof GatewayError) ||
@@ -275,6 +273,8 @@ export function PrWorkspace({
     ) {
       return false;
     }
+    clearInboxCache(window.sessionStorage);
+    clearInboxCache(window.localStorage);
     // Bump the generation so in-flight page fetches stop writing into state.
     inboxGenerationRef.current += 1;
     setConnection((current) => ({
@@ -307,7 +307,7 @@ export function PrWorkspace({
     options: { resetSelection: boolean },
   ) {
     if (inboxGenerationRef.current !== generation) return;
-    writeInboxCache(window.localStorage, mapped);
+    writeInboxCache(window.sessionStorage, mapped);
     setInboxData(mapped);
     setWarning(mapped.warnings?.[0] ?? null);
     setSelectedId((current) => {
@@ -408,7 +408,7 @@ export function PrWorkspace({
         );
       }
       if (partialMerged) {
-        writeInboxCache(window.localStorage, partialMerged);
+        writeInboxCache(window.sessionStorage, partialMerged);
         setError(null);
       }
       setSyncing(false);
@@ -489,7 +489,8 @@ export function PrWorkspace({
         setConnectionChecked(true);
         if (status.connected) {
           setWarning(null);
-          const cached = readInboxCache(window.localStorage);
+          clearInboxCache(window.localStorage);
+          const cached = readInboxCache(window.sessionStorage);
           if (
             cached &&
             cached.viewer?.login &&
@@ -501,6 +502,7 @@ export function PrWorkspace({
             setWarning(cached.warnings?.[0] ?? null);
             setError(null);
           } else {
+            clearInboxCache(window.sessionStorage);
             setInboxData({
               pullRequests: [],
               rateLimit: null,
@@ -517,6 +519,8 @@ export function PrWorkspace({
           setLaunchView("workspace");
           await loadLiveInbox({ resetSelection: true });
         } else {
+          clearInboxCache(window.sessionStorage);
+          clearInboxCache(window.localStorage);
           setLaunchView("login");
         }
       })
@@ -709,6 +713,7 @@ export function PrWorkspace({
         reviewed: { endCursor: null, hasNextPage: false },
       },
     };
+    clearInboxCache(window.sessionStorage);
     clearInboxCache(window.localStorage);
     try {
       await withTimeout(gateway().disconnect());
@@ -755,6 +760,7 @@ export function PrWorkspace({
         reviewed: { endCursor: null, hasNextPage: false },
       },
     };
+    clearInboxCache(window.sessionStorage);
     clearInboxCache(window.localStorage);
   }
 
