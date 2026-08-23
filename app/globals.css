@@ -3043,7 +3043,7 @@ textarea:focus-visible {
   }
 
   .app-grid {
-    grid-template-columns: 64px 340px minmax(440px, 1fr);
+    grid-template-columns: 64px minmax(0, 340px) minmax(440px, 1fr);
   }
 
   .window-shortcut {
@@ -3100,6 +3100,83 @@ textarea:focus-visible {
 
   .diff-workspace {
     grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1180px) {
+  .queue-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .queue-header > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .queue-header p {
+    margin-right: 0;
+  }
+
+  .queue-header-actions {
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1020px) {
+  .detail-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .detail-heading > div:first-child {
+    max-width: none;
+    width: 100%;
+  }
+
+  .detail-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .detail-actions > button {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1000px) {
+  .diff-toolbar {
+    gap: 0;
+  }
+
+  .diff-toolbar-controls {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .segmented-control button {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .point-picker {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .point-picker button {
+    width: 26px;
+  }
+
+  .point-picker-value {
+    min-width: 38px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .diff-engine {
+    display: none;
   }
 }
 
