@@ -333,7 +333,7 @@ export function DiffWorkspace({
                     paddingBottom: 24,
                     paddingTop: 0,
                   },
-                  overflow: "scroll",
+                  overflow: "wrap",
                   stickyHeaders: true,
                   theme: {
                     dark: "github-dark-default",
