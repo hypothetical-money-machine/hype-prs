@@ -67,11 +67,28 @@ test("session-backed routes answer a failed refresh with a structured error", as
     assert.match(source, /return jsonError\(error\)/);
   }
 
-  // A malformed review body is the client's error, not GitHub's.
-  const reviewRoute = sources[names.indexOf("review")];
-  const bodyParse = reviewRoute.slice(
-    reviewRoute.indexOf("await request.json()"),
-    reviewRoute.indexOf("submitReviewWithToken("),
+  for (const name of ["diff", "review"]) {
+    const route = sources[names.indexOf(name)];
+    assert.match(route, /assertSameOrigin\(request\)/);
+    assert.match(route, /parseJsonBody\(request,/);
+    assert.match(route, /if \(!parsed\.ok\) return invalidRequest\(\);/);
+  }
+});
+
+test("deployment logging and public origins keep sensitive routes private", async () => {
+  const config = JSON.parse(
+    await readFile(new URL("wrangler.jsonc", root), "utf8"),
   );
-  assert.match(bodyParse, /catch[\s\S]*return invalidRequest\(\);/);
+
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.observability.logs.invocation_logs, false);
+  assert.equal(config.observability.traces.enabled, false);
+  assert.deepEqual(
+    config.ratelimits.map((entry: { name: string }) => entry.name).sort(),
+    [
+      "GITHUB_DIFF_RATE_LIMITER",
+      "GITHUB_INBOX_RATE_LIMITER",
+      "GITHUB_REVIEW_RATE_LIMITER",
+    ],
+  );
 });

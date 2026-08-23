@@ -54,10 +54,10 @@ required-check policy evaluation, or full timeline reconstruction.
 Each viewer-relative search is fetched in two pages of 25 results. The first
 page lands first and the inbox renders as soon as the first page resolves;
 the second page fills in the rest in the background and replaces the cached
-payload. The browser keeps the most recent merged inbox in local storage
-keyed by the connected viewer, so a returning session shows a usable queue
-immediately while the live refresh runs. The cache is wiped on disconnect or
-preview entry so a different viewer never sees another account's data.
+payload. The browser keeps the most recent merged inbox in tab-scoped session
+storage keyed by the connected viewer, so a reload shows a usable queue while
+the live refresh runs. The cache is wiped on session loss, disconnect, or
+preview entry so private metadata does not persist after the tab closes.
 
 ## Action ranking
 
@@ -285,7 +285,13 @@ current MVP complete:
   and an encrypted one-time transaction cookie.
 - Store the token set only in an AES-GCM-encrypted, `HttpOnly`, `SameSite=Lax`
   cookie; mark it `Secure` in production.
-- Require same-origin requests for disconnect and review mutations.
+- Redirect production HTTP requests to HTTPS and set HSTS on HTTPS responses.
+- Require same-origin requests for diff loads, disconnect, and review
+  submissions.
+- Rate limit inbox, diff, and review routes by client address.
+- Disable automatic request logs and traces so OAuth callback parameters are not
+  retained. Keep application logs limited to fixed route names and sanitized
+  GitHub request metadata.
 - Return sanitized public errors without token or response-header disclosure.
 
 ### Distribution

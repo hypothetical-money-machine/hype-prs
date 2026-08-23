@@ -59,3 +59,37 @@ test("only 5xx gateway failures are considered retryable", () => {
   );
   assert.equal(isRetryableGatewayError(new Error("plain")), false);
 });
+
+test("diff coordinates stay out of the request URL", async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedInput: RequestInfo | URL | undefined;
+  let capturedInit: RequestInit | undefined;
+  globalThis.fetch = async (input, init) => {
+    capturedInput = input;
+    capturedInit = init;
+    return Response.json({
+      baseSha: "a".repeat(40),
+      files: [],
+      headSha: "b".repeat(40),
+      patch: "",
+      truncated: false,
+    });
+  };
+
+  try {
+    await gateway().getPullDiff({
+      number: 42,
+      owner: "private-owner",
+      repository: "private-repository",
+    });
+    assert.equal(String(capturedInput), "/api/github/diff");
+    assert.equal(capturedInit?.method, "POST");
+    assert.deepEqual(JSON.parse(String(capturedInit?.body)), {
+      number: 42,
+      owner: "private-owner",
+      repository: "private-repository",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

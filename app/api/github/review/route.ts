@@ -8,9 +8,11 @@ import {
   invalidRequest,
   jsonError,
   notConnected,
+  parseJsonBody,
 } from "@/lib/server/responses";
 
 export const dynamic = "force-dynamic";
+const MAX_REVIEW_REQUEST_BYTES = 256 * 1024;
 
 export async function POST(request: Request) {
   if (!assertSameOrigin(request)) return invalidOrigin();
@@ -19,19 +21,13 @@ export async function POST(request: Request) {
     const session = await readGitHubSession();
     if (!session) return notConnected();
 
-    let input;
-    try {
-      input = await request.json();
-    } catch (error) {
-      // An aborted body read is not a malformed body; let it reach jsonError.
-      if (request.signal.aborted) throw error;
-      return invalidRequest();
-    }
+    const parsed = await parseJsonBody(request, MAX_REVIEW_REQUEST_BYTES);
+    if (!parsed.ok) return invalidRequest();
 
     return Response.json(
       await submitReviewWithToken(
         session.tokenSet.accessToken,
-        input,
+        parsed.value,
         request.signal,
         session.viewer.login,
       ),

@@ -5,8 +5,8 @@ import {
   type TokenSet,
 } from "../../shared/github-api.mjs";
 import type { PullRequestActor } from "../types";
+import { GITHUB_SESSION_COOKIE } from "./github-cookie";
 
-const AUTH_COOKIE = "hype_github_session";
 const OAUTH_COOKIE = "hype_github_oauth";
 const REFRESH_EARLY_MS = 2 * 60 * 1000;
 const FALLBACK_SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -45,7 +45,7 @@ export async function readGitHubSession(): Promise<GitHubSession | null> {
   if (!config.configured) return null;
 
   const cookieStore = await cookies();
-  const sealed = cookieStore.get(AUTH_COOKIE)?.value;
+  const sealed = cookieStore.get(GITHUB_SESSION_COOKIE)?.value;
   if (!sealed) return null;
 
   const session = await unseal<GitHubSession>(sealed, config.sessionSecret);
@@ -98,7 +98,7 @@ export async function writeGitHubSession(
 
   const cookieStore = await cookies();
   const maxAge = sessionCookieMaxAge(session.tokenSet);
-  cookieStore.set(AUTH_COOKIE, await seal(session, sessionSecret), {
+  cookieStore.set(GITHUB_SESSION_COOKIE, await seal(session, sessionSecret), {
     httpOnly: true,
     maxAge,
     path: "/",
@@ -120,7 +120,7 @@ export function sessionCookieMaxAge(
 
 export async function clearGitHubSession(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(AUTH_COOKIE, "", {
+  cookieStore.set(GITHUB_SESSION_COOKIE, "", {
     expires: new Date(0),
     httpOnly: true,
     path: "/",

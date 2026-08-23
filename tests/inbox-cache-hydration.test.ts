@@ -170,7 +170,8 @@ test("the queue renders the cached inbox immediately and then refreshes", async 
   };
 
   try {
-    writeInboxCache(dom.window.localStorage, buildCachedInbox("morgan"));
+    writeInboxCache(dom.window.localStorage, buildCachedInbox("legacy"));
+    writeInboxCache(dom.window.sessionStorage, buildCachedInbox("morgan"));
 
     const { cleanup, render, waitFor, act } = await import(
       "@testing-library/react"
@@ -210,9 +211,14 @@ test("the queue renders the cached inbox immediately and then refreshes", async 
     });
 
     // The cache now holds the merged live payload, not the pre-launch one.
-    const cachedAfter = dom.window.localStorage.getItem(INBOX_CACHE_STORAGE_KEY);
+    const cachedAfter = dom.window.sessionStorage.getItem(INBOX_CACHE_STORAGE_KEY);
     assert.ok(cachedAfter, "cache should be re-written after a live refresh");
     assert.match(cachedAfter, /From page 1/);
+    assert.equal(
+      dom.window.localStorage.getItem(INBOX_CACHE_STORAGE_KEY),
+      null,
+      "bootstrap should remove the legacy persistent cache",
+    );
   } finally {
     try {
       cleanupDom?.();
@@ -265,7 +271,7 @@ test("a cached inbox from a different viewer is ignored on the next launch", asy
   };
 
   try {
-    writeInboxCache(dom.window.localStorage, buildCachedInbox("morgan"));
+    writeInboxCache(dom.window.sessionStorage, buildCachedInbox("morgan"));
 
     const { cleanup, render, waitFor, act } = await import(
       "@testing-library/react"
@@ -404,7 +410,7 @@ test("auto-refresh preserves the user's selected pull request when it lives in p
         viewerReviewState: null,
       },
     ];
-    writeInboxCache(dom.window.localStorage, cached);
+    writeInboxCache(dom.window.sessionStorage, cached);
 
     const { cleanup, render, waitFor, act } = await import(
       "@testing-library/react"
@@ -456,6 +462,7 @@ function installDom(): JSDOM {
   dom.window.cancelAnimationFrame = (handle) =>
     dom.window.clearTimeout(handle);
   dom.window.localStorage.clear();
+  dom.window.sessionStorage.clear();
   originalGlobals = new Map();
 
   const globals = {
